@@ -33,7 +33,7 @@ for i in range(N_RINGS):
                          (x2 + WG_WIDTH/2, y2 + WG_WIDTH/2), layer=LAYER_SI3N4)
     cell_phot.add(wg)
 
-# Порты
+# Порты (упрощённо)
 cell_phot.add(gdstk.rectangle((0, 495), (50, 505), layer=LAYER_SI3N4))
 cell_phot.add(gdstk.rectangle((950, 495), (1000, 505), layer=LAYER_SI3N4))
 
@@ -89,18 +89,30 @@ lib.write_gds('mems.gds')
 print("✅ Созданы три файла: photonics.gds, jpa.gds, mems.gds")
 
 # ============================================================
-# 6. ВИЗУАЛИЗАЦИЯ (три картинки)
+# 6. ВИЗУАЛИЗАЦИЯ (исправленная)
 # ============================================================
 fig, axes = plt.subplots(1, 3, figsize=(18, 6))
-for ax, cell, title in zip(axes, [cell_phot, cell_jpa, cell_mems],
-                           ['Фотоника (Si₃N₄)', 'JPA (Al)', 'MEMS (поли-Si)']):
+cells = [cell_phot, cell_jpa, cell_mems]
+titles = ['Фотоника (Si₃N₄)', 'JPA (Al)', 'MEMS (поли-Si)']
+
+for ax, cell, title in zip(axes, cells, titles):
     for polygon in cell.polygons:
         points = polygon.points
-        ax.fill(points[0::2], points[1::2], alpha=0.5)
+        # gdstk может возвращать точки как плоский массив или как (N,2)
+        if points.ndim == 2:
+            x = points[:, 0]
+            y = points[:, 1]
+        else:
+            x = points[0::2]
+            y = points[1::2]
+        # Проверка на совпадение длины
+        if len(x) == len(y):
+            ax.fill(x, y, alpha=0.5)
     ax.set_aspect('equal')
     ax.set_title(title)
     ax.set_xlim(0, 1000)
     ax.set_ylim(0, 1000)
     ax.grid(True, alpha=0.3)
+
 plt.tight_layout()
 plt.show()
